@@ -1,0 +1,75 @@
+// iOS 27 system app Soong modules. Add names to PRODUCT_PACKAGES.
+android_library {
+    name: "Ios27SiriCore",
+    srcs: [
+        "SiriAssistant/src/main/SiriAiClient.kt",
+        "SiriAssistant/src/main/ApiKeyStore.kt",
+        "SiriAssistant/src/main/SiriConfig.kt",
+        "SiriAssistant/src/main/ToolPolicy.kt",
+    ],
+    sdk_version: "current",
+    min_sdk_version: "26",
+}
+
+android_app {
+    name: "SiriAssistant",
+    manifest: "SiriAssistant/src/main/AndroidManifest.xml",
+    srcs: [
+        "SiriAssistant/src/main/SiriOverlayService.kt",
+        "SiriAssistant/src/main/SiriPermissionActivity.kt",
+        "SiriAssistant/src/main/SiriEdgeGlowView.kt",
+        "SiriAssistant/src/main/SystemActionExecutor.kt",
+        "SiriAssistant/src/main/SiriConfigProvider.kt",
+    ],
+    static_libs: ["Ios27SiriCore"],
+    sdk_version: "current",
+    min_sdk_version: "26",
+    privileged: true,
+    certificate: "platform",
+}
+
+android_app {
+    name: "Ios27AppStore",
+    manifest: "AppStore/src/main/AndroidManifest.xml",
+    srcs: [
+        "AppStore/src/main/StoreRepository.kt",
+        "AppStore/src/main/StoreInstaller.kt",
+        "AppStore/src/main/StoreActivity.kt",
+    ],
+    resource_dirs: ["AppStore/src/main/res"],
+    sdk_version: "current",
+    min_sdk_version: "34",
+    privileged: true,
+    certificate: "platform",
+}
+
+android_app {
+    name: "Ios27Launcher",
+    manifest: "Launcher/src/main/AndroidManifest.xml",
+    srcs: ["Launcher/src/main/LauncherActivity.kt", "Launcher/src/main/HomeSwipeScrollView.kt"],
+    resource_dirs: ["Launcher/src/main/res"],
+    sdk_version: "current",
+    min_sdk_version: "26",
+    privileged: true,
+}
+
+android_app {
+    name: "Ios27Clock",
+    manifest: "Clock/src/main/AndroidManifest.xml",
+    srcs: ["Clock/src/main/ClockActivity.kt"],
+    resource_dirs: ["Clock/src/main/res"],
+    sdk_version: "current",
+    min_sdk_version: "26",
+}
+
+android_app {
+    name: "Ios27Settings",
+    manifest: "Settings/src/main/AndroidManifest.xml",
+    srcs: ["Settings/src/main/SiriSettingsActivity.kt", "Settings/src/main/SettingsHomeActivity.kt"],
+    resource_dirs: ["Settings/src/main/res"],
+    static_libs: ["Ios27SiriCore"],
+    sdk_version: "current",
+    min_sdk_version: "26",
+    privileged: true,
+    certificate: "platform",
+}

@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ios27.siri">
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+  <application android:label="Siri &amp; Intelligence" android:usesCleartextTraffic="true">
+    <activity android:name=".SiriPermissionActivity" android:exported="true" android:permission="com.ios27.siri.permission.CONTROL" />
+    <provider android:name=".SiriConfigProvider" android:authorities="com.ios27.siri.config" android:exported="true" android:permission="com.ios27.siri.permission.CONTROL" android:grantUriPermissions="false" />
+    <service android:name=".SiriOverlayService" android:exported="true" android:permission="com.ios27.siri.permission.CONTROL" android:foregroundServiceType="microphone" />
+  </application>
+  <permission android:name="com.ios27.siri.permission.CONTROL" android:protectionLevel="signature" />
+</manifest>
