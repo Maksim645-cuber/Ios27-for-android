@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ios27.settings">
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+  <uses-permission android:name="com.ios27.siri.permission.CONTROL" />
+  <queries>
+    <package android:name="com.ios27.clock"/>
+    <package android:name="com.ios27.appstore"/>
+    <provider android:authorities="com.ios27.siri.config" />
+  </queries>
+  <application android:label="@string/app_name" android:theme="@style/Ios27SettingsTheme">
+    <activity android:name=".SiriSettingsActivity" android:exported="false" />
+    <activity android:name=".SettingsHomeActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

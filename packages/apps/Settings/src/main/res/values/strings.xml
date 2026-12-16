@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_search_hint">Search</string>
+</resources>
