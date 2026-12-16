@@ -34,3 +34,29 @@ SystemUI integration should call the Siri service only through explicit, permiss
 ## Verification recipes
 
 In a complete AOSP/LineageOS checkout that includes this tree, run `source build/envsetup.sh && lunch ios27_fog-userdebug && m Ios27Settings Ios27Launcher Ios27Clock Ios27AppStore SiriAssistant`. Run XML/resource checks from the repository with `python3`/`xml.etree.ElementTree`, plus `git diff --check`; these do not replace AAPT/Soong resource linking or Kotlin compilation. On a connected target, run `adb devices`, install the built platform-signed packages with `adb install -r <apk>` (or use the ROM image), then smoke-test app navigation/search, clock alarm/timer/stopwatch lifecycle, App Store Get/Open/Update and installer confirmation, Siri provider permission denial/allow paths, overlay attach/detach, and accessibility/contrast at target display density. Use `adb logcat` during tests to check for crashes and ensure no credentials are emitted.
+
+## Repository build and verification harness
+
+The harness is self-contained Python 3 plus Bash and uses no pip dependencies:
+
+```bash
+python3 tools/ios27_verify.py
+bash -n tools/build_ios27_fog.sh
+python3 -m py_compile tools/ios27_verify.py
+# Optional when installed:
+shellcheck tools/build_ios27_fog.sh
+```
+
+The offline pass checks the required Soong module blocks (`Ios27Settings`, `Ios27Launcher`, `Ios27Clock`, `Ios27AppStore`, `SiriAssistant`) and their declared Kotlin sources/static-library dependencies; parses app manifests/layouts/drawables/values; resolves local XML and Kotlin `R.*` references; and verifies credential and shared-preference contracts. It detects `kotlinc`, `aapt2`, `d8`, `apksigner`, `adb`, SDK environment variables, and a full Android tree. When `aapt2` is available it compiles the four app resource directories into ignored intermediate artifacts under `out/ios27-verification/aapt2/`. This is only resource compilation, not app/Kotlin compilation or an APK. SDK command-line tools alone cannot build these modules because Android framework APIs, Kotlin/Android integration, platform signing, and Soong dependencies are required.
+
+For a real, integrated AOSP/LineageOS checkout, ensure this repository's `packages/apps/Android.bp` and source/resource directories are at `$ANDROID_BUILD_TOP/packages/apps`, and ensure the `ios27_fog` product is defined and included in the tree. Then run:
+
+```bash
+python3 tools/ios27_verify.py --build
+# Or explicitly:
+source build/envsetup.sh
+lunch ios27_fog-userdebug
+m Ios27Settings Ios27Launcher Ios27Clock Ios27AppStore SiriAssistant
+```
+
+The wrapper searches `ANDROID_BUILD_TOP` or parent directories for `build/envsetup.sh`, validates that expected module names are visible in `packages/apps/Android.bp`, sources the real environment, runs the listed Soong targets, and reports matching APK paths under `ANDROID_PRODUCT_OUT` (or `out/target/product/fog`). It does not create or emulate AOSP/LineageOS files; if the tree/product integration is missing it exits with actionable diagnostics. To select a tree explicitly, use `ANDROID_BUILD_TOP=/path/to/android/tree python3 tools/ios27_verify.py --build`.
