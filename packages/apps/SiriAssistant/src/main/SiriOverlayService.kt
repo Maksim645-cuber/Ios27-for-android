@@ -54,7 +54,10 @@ class SiriOverlayService : Service(), TextToSpeech.OnInitListener {
             android.graphics.PixelFormat.TRANSLUCENT).apply {
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                if (Build.VERSION.SDK_INT >= 31) setBlurBehindRadius(48)
+                if (Build.VERSION.SDK_INT >= 31 && !reduceTransparencyRequested()) {
+                    flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                    setBlurBehindRadius(32)
+                }
             }
         try {
             windowManager.addView(overlay, params); overlay.input.requestFocus()
@@ -66,6 +69,11 @@ class SiriOverlayService : Service(), TextToSpeech.OnInitListener {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(configReceiver, filter, "com.ios27.siri.permission.CONTROL", null, RECEIVER_EXPORTED)
         else registerReceiver(configReceiver, filter, "com.ios27.siri.permission.CONTROL", null)
     }
+
+    private fun reduceTransparencyRequested(): Boolean = try {
+        org.json.JSONObject(Settings.Secure.getString(contentResolver, "ios27_ui_preferences") ?: "{}")
+            .optBoolean("reduce_transparency", false)
+    } catch (_: Exception) { false }
 
     @Suppress("DEPRECATION")
     private fun overlayWindowType(): Int = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
@@ -153,9 +161,17 @@ class SiriOverlayService : Service(), TextToSpeech.OnInitListener {
         if (Build.VERSION.SDK_INT >= 26) (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
             NotificationChannel("ios27_siri", "Siri Assistant", NotificationManager.IMPORTANCE_LOW))
     }
-    private fun notification(): Notification = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "ios27_siri")
-        .setContentTitle("Siri is ready").setContentText("Tap the overlay to ask a question").setSmallIcon(android.R.drawable.ic_btn_speak_now).build()
-    else @Suppress("DEPRECATION") Notification.Builder(this).setContentTitle("Siri is ready").setSmallIcon(android.R.drawable.ic_btn_speak_now).build()
+    private fun notification(): Notification {
+        val open = android.app.PendingIntent.getActivity(this, 27, Intent(this, SiriPermissionActivity::class.java),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "ios27_siri") else @Suppress("DEPRECATION") Notification.Builder(this)
+        return builder.setContentTitle("Siri is ready")
+            .setContentText("Tap to open the assistant")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentIntent(open)
+            .setAutoCancel(false)
+            .build()
+    }
     override fun onDestroy() {
         try { unregisterReceiver(configReceiver) } catch (_: Exception) {}
         speech?.destroy(); speech = null; tts?.stop(); tts?.shutdown(); tts = null

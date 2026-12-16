@@ -1,0 +1,10 @@
+<resources>
+    <style name="ClockTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/clock_accent_default</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/clock_window_background</item>
+        <item name="android:statusBarColor">@color/clock_window_background</item>
+        <item name="android:windowBackground">@color/clock_window_background</item>
+    </style>
+</resources>

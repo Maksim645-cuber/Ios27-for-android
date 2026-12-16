@@ -29,21 +29,29 @@ class SiriSettingsActivity : Activity() {
     private val toggles = mutableMapOf<String, Switch>()
     private lateinit var provider: Spinner
     private var legacyApiKeyPending = false
+    private var darkMode = false
+    private var highContrast = false
+    private val pageColor get() = if (darkMode) Color.rgb(12, 12, 14) else Color.rgb(242, 242, 247)
+    private val surfaceColor get() = if (darkMode) Color.rgb(28, 28, 30) else Color.WHITE
+    private val primaryColor get() = if (darkMode) Color.WHITE else Color.rgb(28, 28, 32)
+    private val secondaryColor get() = if (darkMode) Color.rgb(185, 185, 192) else Color.DKGRAY
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences(SiriConfig.PREFS, MODE_PRIVATE)
         legacyApiKeyPending = migrateLegacyApiKey()
-        val scroll = ScrollView(this).apply { setBackgroundColor(Color.rgb(242, 242, 247)); clipToPadding = false; setPadding(dp(16), dp(18), dp(16), dp(32)) }
+        darkMode = getSharedPreferences("ios27_settings", MODE_PRIVATE).getBoolean("dark_appearance", false)
+        highContrast = try { org.json.JSONObject(Settings.Secure.getString(contentResolver, "ios27_ui_preferences") ?: "{}").optBoolean("increase_contrast", false) } catch (_: Exception) { false }
+        val scroll = ScrollView(this).apply { setBackgroundColor(pageColor); clipToPadding = false; setPadding(dp(16), dp(18), dp(16), dp(32)) }
         root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(root); setContentView(scroll)
         text("‹ Settings", 17, Color.rgb(0, 122, 255)).setOnClickListener { finish() }
-        text("Siri & Intelligence", 32, Color.BLACK, true)
-        text("Configure your assistant, AI provider, and allowed device actions.", 14, Color.DKGRAY)
+        text("Siri & Intelligence", 32, primaryColor, true)
+        text("Configure your assistant, AI provider, and allowed device actions.", 14, secondaryColor)
         group("ASSISTANT") {
             toggle("Siri", "enabled", false)
             toggle("Listen for Hey Siri while assistant is open", "wake_word", false)
-            text("Wake phrase detection uses the installed Android speech-recognition service while the Siri overlay is active; it is not an always-on boot listener.", 12, Color.GRAY)
+            text("Wake phrase detection uses the installed Android speech-recognition service while the Siri overlay is active; it is not an always-on boot listener.", 12, secondaryColor)
             toggle("Side button trigger", "side_button", true)
             toggle("Spoken responses", "tts_enabled", true)
             card.addView(label("Speech engine: Android system TTS"))
@@ -79,8 +87,11 @@ class SiriSettingsActivity : Activity() {
 
     private lateinit var card: LinearLayout
     private fun group(title: String, body: SiriSettingsActivity.() -> Unit) {
-        text(title, 12, Color.GRAY, true)
-        card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(6), dp(14), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(16).toFloat() } }
+        text(title, 12, secondaryColor, true)
+        card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(6), dp(14), dp(6)); background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(surfaceColor); cornerRadius = dp(16).toFloat()
+                if (highContrast) setStroke(dp(1), if (darkMode) Color.WHITE else 0xff45454d.toInt())
+            } }
         root.addView(card, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(22) })
         body()
     }
@@ -94,7 +105,7 @@ class SiriSettingsActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(7), 0, dp(7)) }
         box.addView(label(title))
         val edit = EditText(this).apply {
-            setSingleLine(true); textSize = 15f
+            setSingleLine(true); textSize = 15f; setTextColor(primaryColor); setHintTextColor(secondaryColor)
             setText(if (key == "api_key") "" else prefs.getString(key, default))
             if (secret) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             if (key == "tts_rate" || key == "tts_pitch") inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -214,7 +225,7 @@ class SiriSettingsActivity : Activity() {
             } catch (e: Exception) { runOnUiThread { toast("Connection failed: ${e.message ?: "Siri unavailable"}") } }
         }.start()
     }
-    private fun label(value: String) = TextView(this).apply { text = value; textSize = 16f; setTextColor(Color.rgb(35, 35, 40)); gravity = Gravity.CENTER_VERTICAL }
+    private fun label(value: String) = TextView(this).apply { text = value; textSize = 16f; setTextColor(primaryColor); gravity = Gravity.CENTER_VERTICAL }
     private fun text(value: String, size: Int, color: Int, bold: Boolean = false) = TextView(this).apply { text = value; textSize = size.toFloat(); setTextColor(color); if (bold) typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(9), 0, dp(9)); root.addView(this) }
     private fun button(title: String, action: () -> Unit) { val v = TextView(this).apply { text = title; textSize = 16f; setTextColor(Color.rgb(0, 122, 255)); gravity = Gravity.CENTER; setPadding(0, dp(15), 0, dp(15)); setOnClickListener { action() } }; card.addView(v) }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()

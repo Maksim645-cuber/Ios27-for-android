@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ios27.launcher">
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+  <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+  <application android:label="Home" android:theme="@style/Ios27LauncherTheme">
+    <activity android:name=".LauncherActivity" android:exported="true" android:screenOrientation="unspecified">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </activity>
+  </application>
+</manifest>

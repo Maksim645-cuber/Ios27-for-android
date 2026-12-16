@@ -1,0 +1,6 @@
+<resources>
+    <color name="clock_window_background">#08090C</color>
+    <color name="clock_surface">#FF1C1C1E</color>
+    <color name="clock_text_primary">#FFFFFFFF</color>
+    <color name="clock_accent_default">#FF0A84FF</color>
+</resources>

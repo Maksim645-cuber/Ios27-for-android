@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ios27.appstore">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+  <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+  <application android:label="@string/app_name" android:usesCleartextTraffic="false" android:theme="@style/Ios27StoreTheme">
+    <activity android:name=".StoreActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+    <receiver android:name=".StoreInstallReceiver" android:exported="false" />
+  </application>
+</manifest>

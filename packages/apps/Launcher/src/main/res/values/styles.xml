@@ -1,0 +1,11 @@
+<resources>
+    <style name="Ios27LauncherTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/launcher_accent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#33212B3C</item>
+        <item name="android:navigationBarColor">#66212B3C</item>
+        <item name="android:windowBackground">#6E7D92</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

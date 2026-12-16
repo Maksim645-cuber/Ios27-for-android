@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/settingsScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F2F7" android:fillViewport="true">
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/settingsScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/settings_background" android:fillViewport="true">
   <LinearLayout android:id="@+id/settingsHomeRoot" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
     <TextView android:id="@+id/settingsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Settings" android:textColor="#111111" android:textSize="34sp" android:textStyle="bold" android:paddingBottom="12dp"/>
-    <EditText android:id="@+id/settingsSearch" android:layout_width="match_parent" android:layout_height="48dp" android:hint="@string/settings_search_hint" android:singleLine="true"/>
+    <EditText android:id="@+id/settingsSearch" android:layout_width="match_parent" android:layout_height="48dp" android:hint="@string/settings_search_hint" android:singleLine="true" android:imeOptions="actionSearch" android:paddingStart="14dp" android:paddingEnd="14dp" android:background="@drawable/settings_search_field"/>
     <LinearLayout android:id="@+id/settingsRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
   </LinearLayout>
 </ScrollView>

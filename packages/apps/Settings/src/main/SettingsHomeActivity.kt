@@ -15,6 +15,10 @@ import java.util.Locale
 class SettingsHomeActivity : Activity() {
     private data class Row(val title: String, val detail: String = "", val action: () -> Unit)
     private lateinit var rows: LinearLayout
+    private var darkAppearance = false
+    private var highContrastUi = false
+    private var reduceMotionUi = false
+    private var reduceTransparencyUi = false
     private val prefs by lazy { getSharedPreferences("ios27_settings", MODE_PRIVATE) }
     private val connectivity by lazy {
         listOf(
@@ -25,16 +29,49 @@ class SettingsHomeActivity : Activity() {
             Row("Personal Hotspot", "Tethering settings") { openSystem(Settings.ACTION_WIRELESS_SETTINGS) }
         )
     }
+    private val accountRows by lazy {
+        listOf(
+            Row("Accounts on this device", "Manage Android accounts and synchronization") { openSystem(Settings.ACTION_SYNC_SETTINGS) },
+            Row("Add an account", "Sign in through an installed account provider") { openSystem(Settings.ACTION_ADD_ACCOUNT) },
+            Row("Backup & restore", "Android backup settings, when provided by this build") { openSystem(Settings.ACTION_PRIVACY_SETTINGS) }
+        )
+    }
+    private val generalRows by lazy {
+        listOf(
+            Row("About", "Device model, Android version and build") { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS) },
+            Row("Software update", "Open the update screen provided by this ROM") { openSystem(Settings.ACTION_SYSTEM_UPDATE_SETTINGS) },
+            Row("Date & time", "Time zone and clock settings") { openSystem(Settings.ACTION_DATE_SETTINGS) },
+            Row("Language & region", "System language and regional formats") { openSystem(Settings.ACTION_LOCALE_SETTINGS) },
+            Row("Keyboard", "Installed input methods") { openSystem(Settings.ACTION_INPUT_METHOD_SETTINGS) },
+            Row("Storage", "Device storage and application data") { openSystem(Settings.ACTION_STORAGE_SETTINGS) },
+            Row("Background activity & battery", "Android background and battery controls") { openSystem(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
+            Row("Reset options", "Android reset and transfer options") { openSystem(Settings.ACTION_SETTINGS) }
+        )
+    }
+    private val displayRows by lazy {
+        listOf(
+            Row("Appearance", "Light or dark Settings appearance") { prefs.edit().putBoolean("dark_appearance", !prefs.getBoolean("dark_appearance", false)).apply(); render("") },
+            Row("Display & brightness", "Brightness, display timeout and screen settings") { openSystem(Settings.ACTION_DISPLAY_SETTINGS) },
+            Row("Text size & display size", "Android accessibility display controls") { openSystem(Settings.ACTION_DISPLAY_SETTINGS) },
+            Row("Lock Screen Clock", "Font, weight and color") { showClockStyle() }
+        )
+    }
+    private val accessibilityRows by lazy {
+        listOf(
+            Row("Accessibility", "Screen reader, magnification and interaction controls") { openSystem(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+            Row("Captions", "Caption preferences, when supported") { openSystem(Settings.ACTION_CAPTIONING_SETTINGS) },
+            Row("Reduce motion", "Android animation scale controls") { openSystem(Settings.ACTION_DISPLAY_SETTINGS) },
+            Row("Privacy & permissions", "Review app access and privacy controls") { openSystem(Settings.ACTION_PRIVACY_SETTINGS) }
+        )
+    }
     private val systemRows by lazy {
         listOf(
             Row("Notifications", "App alerts and notification channels") { openSystem(Settings.ACTION_APP_NOTIFICATION_SETTINGS) },
-            Row("Sounds & Haptics", "System sound settings") { openSystem(Settings.ACTION_SOUND_SETTINGS) },
+            Row("Sounds & Haptics", "System sound and vibration settings") { openSystem(Settings.ACTION_SOUND_SETTINGS) },
             Row("Focus", "Do Not Disturb and notification policy") { openSystem(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) },
-            Row("General", "Language, date, storage and reset") { openSystem(Settings.ACTION_SETTINGS) },
-            Row("Display & Brightness", "Display, font size and brightness") { openSystem(Settings.ACTION_DISPLAY_SETTINGS) },
-            Row("Privacy & Security", "Permissions and privacy controls") { openSystem(Settings.ACTION_PRIVACY_SETTINGS) },
             Row("Battery", "Battery and power settings") { openSystem(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
-            Row("System Information", "Device model and Android build") { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS) }
+            Row("Privacy & Security", "Permissions and privacy controls") { openSystem(Settings.ACTION_PRIVACY_SETTINGS) },
+            Row("All Apps", "Installed apps and application permissions") { showInstalledApps("") }
         )
     }
 
@@ -53,17 +90,25 @@ class SettingsHomeActivity : Activity() {
     private fun render(queryText: String) {
         rows.removeAllViews()
         val query = queryText.trim()
-        val dark = prefs.getBoolean("dark_appearance", false)
-        val surface = if (dark) Color.rgb(28, 28, 30) else Color.WHITE
-        val foreground = if (dark) Color.WHITE else Color.rgb(28, 28, 32)
-        val pageBackground = if (dark) Color.rgb(12, 12, 14) else Color.rgb(242, 242, 247)
+        darkAppearance = prefs.getBoolean("dark_appearance", false)
+        val uiPrefs = try { JSONObject(Settings.Secure.getString(contentResolver, UI_PREFERENCES_KEY) ?: "{}") } catch (_: Exception) { JSONObject() }
+        highContrastUi = uiPrefs.optBoolean("increase_contrast", false)
+        reduceMotionUi = uiPrefs.optBoolean("reduce_motion", false)
+        reduceTransparencyUi = uiPrefs.optBoolean("reduce_transparency", false)
+        val surface = if (darkAppearance) Color.rgb(28, 28, 30) else Color.WHITE
+        val foreground = if (darkAppearance) Color.WHITE else Color.rgb(28, 28, 32)
+        val pageBackground = if (darkAppearance) Color.rgb(12, 12, 14) else Color.rgb(242, 242, 247)
         findViewById<View>(R.id.settingsHomeRoot).setBackgroundColor(pageBackground)
         findViewById<View>(R.id.settingsScroll).setBackgroundColor(pageBackground)
         findViewById<TextView>(R.id.settingsTitle).setTextColor(foreground)
+        findViewById<EditText>(R.id.settingsSearch).background = if (reduceTransparencyUi)
+            android.graphics.drawable.GradientDrawable().apply { setColor(surface); setCornerRadius(dp(12).toFloat()); setStroke(dp(1), if (highContrastUi) foreground else 0x5565656b) }
+        else getDrawable(R.drawable.settings_search_field)
 
         if (matches(query, "This Device Redmi 10C iOS 27")) addGroup("DEVICE PROFILE", listOf(
             Row("This Device", "Redmi 10C · iOS 27 ROM") { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS) }
         ), query, surface, foreground)
+        addGroup("ACCOUNT & CLOUD", accountRows, query, surface, foreground)
         addGroup("CONNECTIVITY", connectivity, query, surface, foreground)
 
         val personal = listOf(
@@ -75,10 +120,16 @@ class SettingsHomeActivity : Activity() {
             Row("Home Screen & App Library", "Launcher pages, folders and search") { openPackage("com.ios27.launcher", "com.ios27.launcher.LauncherActivity") }
         )
         addGroup("PERSONALIZATION", personal, query, surface, foreground)
+        addGroup("GENERAL", generalRows, query, surface, foreground)
+        addGroup("DISPLAY & BRIGHTNESS", displayRows, query, surface, foreground)
+        addGroup("ACCESSIBILITY", accessibilityRows, query, surface, foreground)
 
         val options = listOf(
             "dark_appearance" to "Dark appearance",
-            "compact_rows" to "Compact Settings rows"
+            "compact_rows" to "Compact Settings rows",
+            "reduce_motion" to "Reduce motion",
+            "reduce_transparency" to "Reduce transparency",
+            "increase_contrast" to "Increase contrast"
         ).filter { matches(query, it.second) }
         if (options.isNotEmpty()) {
             addHeading("PREFERENCES")
@@ -89,7 +140,15 @@ class SettingsHomeActivity : Activity() {
                 row.addView(TextView(this).apply { text = label; textSize = 16f; setTextColor(foreground) }, LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(Switch(this).apply {
                     isChecked = prefs.getBoolean(key, false)
-                    setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(key, checked).apply(); render(query) }
+                    setOnCheckedChangeListener { _, checked ->
+                        if (key in VISUAL_PREFERENCE_KEYS && !writeVisualPreference(key, checked)) {
+                            toast("Could not apply the visual preference; secure settings are unavailable")
+                            render(query)
+                        } else {
+                            prefs.edit().putBoolean(key, checked).apply()
+                            render(query)
+                        }
+                    }
                 })
                 card.addView(row); addSeparator(card)
             }
@@ -112,7 +171,18 @@ class SettingsHomeActivity : Activity() {
         val card = makeCard(surface)
         rows.addView(card)
         filtered.forEach { row ->
-            val item = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(if (prefs.getBoolean("compact_rows", false)) 44 else 56); setOnClickListener { row.action() } }
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(if (prefs.getBoolean("compact_rows", false)) 44 else 56)
+                isClickable = true; isFocusable = true
+                setOnClickListener {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    if (reduceMotionUi) row.action() else animate().alpha(0.76f).setDuration(70L).withEndAction {
+                        animate().alpha(1f).setDuration(110L).start()
+                        row.action()
+                    }.start()
+                }
+            }
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), dp(8), dp(6)) }
             texts.addView(TextView(this).apply { text = row.title; textSize = 16f; setTextColor(foreground) })
             if (row.detail.isNotBlank()) texts.addView(TextView(this).apply { text = row.detail; textSize = 12f; setTextColor(if (foreground == Color.WHITE) 0xffb9b9c0.toInt() else Color.GRAY) })
@@ -127,10 +197,24 @@ class SettingsHomeActivity : Activity() {
     }
     private fun makeCard(color: Int) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(2), dp(14), dp(2))
-        background = android.graphics.drawable.GradientDrawable().apply { setColor(color); cornerRadius = dp(15).toFloat() }
+        background = android.graphics.drawable.GradientDrawable().apply {
+            val glassColor = if (reduceTransparencyUi) color else (color and 0x00ffffff) or (0xf5 shl 24)
+            setColor(glassColor); cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), when {
+                highContrastUi -> if (darkAppearance) Color.WHITE else 0xff45454d.toInt()
+                darkAppearance -> 0x28ffffff
+                else -> 0x22909098
+            })
+        }
     }
-    private fun addSeparator(card: LinearLayout) { card.addView(View(this).apply { setBackgroundColor(0xff888890.toInt()); alpha = .18f }, LinearLayout.LayoutParams(-1, dp(1))) }
+    private fun addSeparator(card: LinearLayout) { card.addView(View(this).apply { setBackgroundColor(if (highContrastUi) 0xff68686f.toInt() else 0xff888890.toInt()); alpha = if (highContrastUi) .55f else .18f }, LinearLayout.LayoutParams(-1, dp(1))) }
     private fun matches(query: String, value: String) = query.isBlank() || value.contains(query, ignoreCase = true)
+
+    private fun writeVisualPreference(key: String, value: Boolean): Boolean = try {
+        val json = JSONObject(Settings.Secure.getString(contentResolver, UI_PREFERENCES_KEY) ?: "{}")
+            .put(key, value)
+        Settings.Secure.putString(contentResolver, UI_PREFERENCES_KEY, json.toString())
+    } catch (_: Exception) { false }
 
     private fun showStoreSettings() {
         val edit = EditText(this).apply {
@@ -142,9 +226,11 @@ class SettingsHomeActivity : Activity() {
             .setView(edit).setPositiveButton("Save") { _, _ ->
                 val url = edit.text.toString().trim()
                 if (url.isNotEmpty() && !url.startsWith("https://", true)) { toast("Use an HTTPS URL"); return@setPositiveButton }
-                prefs.edit().putString("store_manifest_url", url).apply()
-                try { Settings.Secure.putString(contentResolver, STORE_URL_KEY, url); toast("Catalog URL saved") }
-                catch (_: SecurityException) { toast("Secure setting write denied; verify the priv-app whitelist") }
+                try {
+                    check(Settings.Secure.putString(contentResolver, STORE_URL_KEY, url)) { "Secure setting rejected the catalog URL" }
+                    prefs.edit().putString("store_manifest_url", url).apply()
+                    toast("Catalog URL saved")
+                } catch (e: Exception) { toast("Could not save catalog URL: ${e.message ?: "secure setting write denied"}") }
             }.setNegativeButton("Cancel", null).show()
     }
 
@@ -181,9 +267,11 @@ class SettingsHomeActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Lock Screen Clock Style").setView(panel).setPositiveButton("Save") { _, _ ->
             val json = JSONObject().put("font", style.selectedItem.toString()).put("weight", weight.progress + 100)
                 .put("accent", palette[accent.selectedItemPosition].second).put("textColor", palette[clockText.selectedItemPosition].second).toString()
-            prefs.edit().putString("clock_style", json).apply()
-            try { Settings.Secure.putString(contentResolver, CLOCK_STYLE_KEY, json); toast("Clock style saved") }
-            catch (_: SecurityException) { toast("Secure setting write denied") }
+            try {
+                check(Settings.Secure.putString(contentResolver, CLOCK_STYLE_KEY, json)) { "Secure setting rejected the clock style" }
+                prefs.edit().putString("clock_style", json).apply()
+                toast("Clock style saved")
+            } catch (e: Exception) { toast("Could not save clock style: ${e.message ?: "secure setting write denied"}") }
         }.setNegativeButton("Cancel", null).show()
     }
 
@@ -221,5 +309,7 @@ class SettingsHomeActivity : Activity() {
     companion object {
         private const val STORE_URL_KEY = "ios27_store_manifest_url"
         private const val CLOCK_STYLE_KEY = "ios27_clock_style"
+        private const val UI_PREFERENCES_KEY = "ios27_ui_preferences"
+        private val VISUAL_PREFERENCE_KEYS = setOf("reduce_motion", "reduce_transparency", "increase_contrast")
     }
 }

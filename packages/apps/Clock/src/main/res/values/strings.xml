@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Clock</string>
+    <string name="clock_world">World Clock</string>
+    <string name="clock_alarms">Alarms</string>
+    <string name="clock_stopwatch">Stopwatch</string>
+    <string name="clock_timer">Timer</string>
+    <string name="clock_appearance">Appearance</string>
+</resources>

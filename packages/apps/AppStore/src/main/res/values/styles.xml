@@ -1,0 +1,11 @@
+<resources>
+    <style name="Ios27StoreTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">@color/store_accent</item>
+        <item name="android:statusBarColor">@color/store_background</item>
+        <item name="android:navigationBarColor">@color/store_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/store_background</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

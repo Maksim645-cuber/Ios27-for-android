@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/launcherRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/launcher_wallpaper" android:orientation="vertical" android:padding="14dp">
+  <TextView android:id="@+id/launcherClock" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFFFFF" android:textSize="36sp" android:textStyle="light" android:padding="10dp"/>
+  <LinearLayout android:id="@+id/widgetRow" android:layout_width="match_parent" android:layout_height="110dp" android:orientation="horizontal"/>
+  <LinearLayout android:id="@+id/widgetControls" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end">
+    <Button android:id="@+id/addWidgetButton" android:layout_width="wrap_content" android:layout_height="42dp" android:text="＋ Add Widget"/>
+  </LinearLayout>
+  <LinearLayout android:id="@+id/hostedWidgetRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"/>
+  <TextView android:id="@+id/pageTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Home Screen" android:textColor="#FFFFFF" android:textSize="23sp" android:textStyle="bold" android:padding="12dp"/>
+  <EditText android:id="@+id/appSearch" android:layout_width="match_parent" android:layout_height="48dp" android:hint="Search apps" android:singleLine="true" android:imeOptions="actionSearch" android:paddingStart="14dp" android:paddingEnd="14dp" android:background="@drawable/launcher_search_field" android:visibility="gone"/>
+  <com.ios27.launcher.HomeSwipeScrollView android:id="@+id/homeSwipeScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <LinearLayout android:id="@+id/pageContent" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+  </com.ios27.launcher.HomeSwipeScrollView>
+  <LinearLayout android:id="@+id/launcherDock" android:layout_width="match_parent" android:layout_height="80dp" android:gravity="center" android:orientation="horizontal" android:background="@drawable/launcher_dock" android:padding="8dp"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center" android:orientation="horizontal">
+    <Button android:id="@+id/homePageButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home"/>
+    <Button android:id="@+id/libraryPageButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App Library"/>
+  </LinearLayout>
+</LinearLayout>

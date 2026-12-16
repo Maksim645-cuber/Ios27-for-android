@@ -1,0 +1,5 @@
+<resources>
+    <!-- Replace with base64 X.509 SubjectPublicKeyInfo DER from tools/sign_manifest.py keygen. Empty means fail closed. -->
+    <string name="store_ed25519_public_key" translatable="false"></string>
+    <string name="app_name">App Store</string>
+</resources>
