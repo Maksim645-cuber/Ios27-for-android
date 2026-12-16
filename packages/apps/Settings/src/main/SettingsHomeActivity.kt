@@ -29,6 +29,18 @@ class SettingsHomeActivity : Activity() {
             Row("Personal Hotspot", "Tethering settings") { openSystem(Settings.ACTION_WIRELESS_SETTINGS) }
         )
     }
+    private val firmwareRows by lazy {
+        listOf(
+            Row("Network & Internet", "Open the firmware network settings") { openSystem(Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_WIFI_SETTINGS) },
+            Row("Wi-Fi", "Networks and connections") { openSystem(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) },
+            Row("Connected devices · Bluetooth", "Pair and manage Bluetooth devices") { openSystem(Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS) },
+            Row("Display & brightness", "Brightness, display timeout and screen settings") { openSystem(Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS) },
+            Row("Sound & vibration", "Ringtone, volume and vibration settings") { openSystem(Settings.ACTION_SOUND_SETTINGS, Settings.ACTION_SETTINGS) },
+            Row("Apps & notifications", "Installed applications and notification controls") { openSystem(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, Settings.ACTION_SETTINGS) },
+            Row("Battery", "Power use and battery-saver controls") { openSystem(Intent.ACTION_POWER_USAGE_SUMMARY, Settings.ACTION_BATTERY_SAVER_SETTINGS, Settings.ACTION_SETTINGS) },
+            Row("System & About phone", "Device information or general firmware settings") { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS, Settings.ACTION_SETTINGS) }
+        )
+    }
     private val accountRows by lazy {
         listOf(
             Row("Accounts on this device", "Manage Android accounts and synchronization") { openSystem(Settings.ACTION_SYNC_SETTINGS) },
@@ -109,7 +121,8 @@ class SettingsHomeActivity : Activity() {
             Row("This Device", "Redmi 10C · iOS 27 ROM") { openSystem(Settings.ACTION_DEVICE_INFO_SETTINGS) }
         ), query, surface, foreground)
         addGroup("ACCOUNT & CLOUD", accountRows, query, surface, foreground)
-        addGroup("CONNECTIVITY", connectivity, query, surface, foreground)
+        addGroup("NETWORK & INTERNET", connectivity, query, surface, foreground)
+        addGroup("FIRMWARE SYSTEM SETTINGS", firmwareRows, query, surface, foreground)
 
         val personal = listOf(
             Row("Siri & Intelligence", "AI provider, voice and capabilities") { startActivity(Intent(this, SiriSettingsActivity::class.java)) },
@@ -293,15 +306,30 @@ class SettingsHomeActivity : Activity() {
         if (apps.isEmpty()) { toast("No matching apps"); return }
         AlertDialog.Builder(this).setTitle("Apps").setItems(labels) { _, index ->
             val packageName = apps[index].packageName
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
+            try {
+                if (packageManager.resolveActivity(intent, 0) == null) toast("App details are unavailable on this firmware")
+                else startActivity(intent)
+            } catch (_: Exception) { toast("Could not open app details on this firmware") }
         }.setNegativeButton("Close", null).show()
     }
 
     private fun openPackage(pkg: String, activity: String) {
         try { startActivity(Intent().setClassName(pkg, activity)) } catch (_: Exception) { toast("This app is not installed") }
     }
-    private fun openSystem(action: String) {
-        try { startActivity(Intent(action)) } catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+    private fun openSystem(vararg actions: String) {
+        for (action in actions) {
+            try {
+                val intent = Intent(action)
+                if (packageManager.resolveActivity(intent, 0) != null) {
+                    startActivity(intent)
+                    return
+                }
+            } catch (_: Exception) {
+                // Try the next documented Android settings action for this capability.
+            }
+        }
+        toast("This system settings screen is unavailable on this firmware")
     }
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     private fun dp(value: Int) = (value * resources.displayMetrics.density + .5f).toInt()
